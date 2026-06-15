@@ -1,0 +1,8 @@
+# Ignorar directorios de caché de Python
+__pycache__/
+
+# Ignorar entorno virtual
+.venv/
+
+# Ignorar archivos de entorno
+.env

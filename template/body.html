@@ -1,0 +1,19 @@
+{% extends 'home.html' %}
+{% load static %}
+{% block body %}
+    <body class="hold-transition sidebar-mini layout-fixed">
+        
+        <div class="content">
+                <div class="container-fluid">
+                    {% block content %}
+
+                    {% endblock %}
+                </div>           
+        </div>  
+    <!-- Block javascript -->
+    {% block javascript %}
+
+    {% endblock %}
+    </body>
+{% endblock %}
+

@@ -1,0 +1,215 @@
+{% extends 'body.html' %}
+{% load static %}
+{% block head %}  
+
+    <!-- Bootstrap4-toggle switch-->
+    <link href="https://cdn.jsdelivr.net/gh/gitbrent/bootstrap4-toggle@3.6.1/css/bootstrap4-toggle.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/gh/gitbrent/bootstrap4-toggle@3.6.1/js/bootstrap4-toggle.min.js"></script>
+
+    <link rel="stylesheet" href="{% static 'css/loader.css' %}">
+    <script>
+        $(document).ready(function(){
+      
+            $('#obra').val(''); // Limpia el campo de texto o entrada
+            $('#uso').prop('selectedIndex', 0); // Resetea el select al primer valor
+            $('#currentDate').val('');
+
+            $("input[name='tipo']").change(function () {
+                if ($("#full").is(":checked")) {
+                    $('#obra').val('');
+                    $('#uso').prop('selectedIndex', 0);                                    
+                    $("#obra").prop("disabled", true);
+                    $("#uso").prop("disabled", true);
+                } else if ($("#individual").is(":checked")) {
+                    $("#obra").prop("disabled", false);
+                    $("#uso").prop("disabled", false);
+                }
+            });
+          
+        });   
+    </script>
+{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="text-center">
+        <h2><strong>Generador de Reportes</strong></h2>
+    </div>
+    <hr><br>
+    <div class="mt-1 px-3 d-flex justify-content-center align-items-center" style="min-height: 65vh;">
+        <div class="row">
+            <div class="col-sm-12">
+                <form id="form_report" method="POST" class="p-4 border rounded shadow bg-white">
+                    {% csrf_token %}
+                    <div class="form-row">
+                        <div class="form-group col-sm-12">
+                            <label class="form-label">Tipo de Reporte</label>
+                            <div>
+                                <input type="radio" id="individual" name="tipo" value="individual" checked />
+                                <label for="individual">Individual</label>
+                                <input type="radio" id="full" name="tipo" value="full" />
+                                <label for="full">Masivo</label>
+                            </div>
+                        </div>
+                        <div class="form-group col-sm-12">
+                            <label class="form-label" for="obra">Obras</label>
+                            <select id="obra" class="form-control" >
+                                <option value="" selected>Seleccionar...</option>
+                                {% for obra in obras_lista %}
+                                <option value="{{obra.nombre_obra}}" data-var0="{{ obra.empresa }}" {% if obra.id_obra == 1 %} selected {% else %} {% endif %}>{{obra.nombre_obra}}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group col-sm-12">
+                            <label for="currentDate" class="form-label">Fecha</label>
+                            <input id="currentDate" class="form-control form-control-sm" type="date" name="currentDate" value=""  />
+                        </div>
+                        <div class="form-group col-sm-12">
+                            <label class="form-label" for="uso">Uso Vehículo</label>
+                            <select id="uso" class="form-control" >
+                                <option value="" selected>Seleccionar...</option>
+                                {% for uso in lista_uso %}
+                                <option value="{{uso}}">{{uso}}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row" style="margin-top: 2rem;">
+                        <div class="form-group col-sm-12">
+                            <button type="button" class="btn btn-success w-100" onclick="SubmitForm()">Generar</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>    
+<!-- Cargando -->
+ <div id="overlay-loader">
+    <div id="loader-img"></div>
+    <div id="loader"></div>
+    <div id="loader-message">Loading...</div>
+  </div> 
+   
+  {% block javascript %}
+  <script type="text/javascript">   
+
+    function SubmitForm(){
+
+        var tipo = $("input[name='tipo']:checked").val();
+        var selectFecha = $('#currentDate').val()
+
+        if(tipo == 'individual'){
+            var obra = $('#obra').val()
+            var empresa = 'Alto Jardin'
+            var uso_vehiculo = $('#uso option:selected').val();        
+            var button_send = 1;
+            var button_save = 1;
+            
+            if(obra && uso_vehiculo && selectFecha){
+                $('#overlay-loader').fadeIn('400');
+                var url = "{% url 'obtener-reportes' %}"
+                var data = {
+                    obra:encodeURIComponent(obra),
+                    empresa:encodeURIComponent(empresa),
+                    uso:encodeURIComponent(uso_vehiculo),
+                    f_start:selectFecha,
+                    f_end:selectFecha,
+                    sendmail:button_send,
+                    savedb:button_save
+                }
+                $.ajax({   
+                    type: 'GET',
+                    url: url,
+                    data: data,
+                    async: true,		 
+                    success: function(response){
+                        console.log(response.status)
+                        if(response.status == 'success'){alert(response.mensaje)}
+                        else if(response.mensaje == undefined){console.log(response)}
+                        else{alert(response.mensaje)}
+                                        
+                    },
+                    error: function(e){                      
+                        console.log(e); 
+            
+                        // Mostrar un mensaje más detallado al usuario
+                        let errorMessage = 'Ocurrió un error inesperado.';                    
+                        if (e.responseJSON && e.responseJSON.mensaje) {
+                            errorMessage = e.responseJSON.mensaje; // Mensaje del servidor
+                        } else if (e.status && e.statusText) {
+                            errorMessage = `Error ${e.status}: ${e.statusText}`; // Código y texto del estado HTTP
+                        }
+                        
+                        alert(errorMessage); // Mostrar el mensaje al usuario
+                    },
+                    complete: function() {
+                    // Ocultamos el loader después de que la solicitud haya finalizado
+                        $('#overlay-loader').fadeOut(400);
+                        $('#obra').val(''); // Limpia el campo de texto o entrada
+                        $('#uso').prop('selectedIndex', 0); // Resetea el select al primer valor
+                        $('#currentDate').val('');
+                    }
+                }); 
+            }
+            else{
+                alert('Es obligatorio llenar todos los campos')
+                $('#overlay-loader').fadeOut(400);
+                return;                
+            }
+            
+        }
+        else if (tipo == 'full'){
+            if(!selectFecha){
+                alert('Es obligatorio llenar la Fecha')
+                $('#overlay-loader').fadeOut(400);
+                return;
+            }
+            else{
+                $('#overlay-loader').fadeIn('400');
+                var url = "{% url 'obtener_full' %}"
+                var data = {                   
+                    fecha:selectFecha                    
+                }
+                $.ajax({   
+                    type: 'GET',
+                    url: url,
+                    data: data,
+                    async: true,		 
+                    success: function(response){
+                        console.log(response.status)
+                        if(response.status == 'success'){alert(response.mensaje)}
+                        else if(response.mensaje == undefined){console.log(response)}
+                        else{alert(response.mensaje)}
+                                        
+                    },
+                    error: function(e){                      
+                        console.log(e); 
+            
+                        // Mostrar un mensaje más detallado al usuario
+                        let errorMessage = 'Ocurrió un error inesperado.';                    
+                        if (e.responseJSON && e.responseJSON.mensaje) {
+                            errorMessage = e.responseJSON.mensaje; // Mensaje del servidor
+                        } else if (e.status && e.statusText) {
+                            errorMessage = `Error ${e.status}: ${e.statusText}`; // Código y texto del estado HTTP
+                        }
+                        
+                        alert(errorMessage); // Mostrar el mensaje al usuario
+                    },
+                    complete: function() {
+                    // Ocultamos el loader después de que la solicitud haya finalizado
+                        $('#overlay-loader').fadeOut(400);
+                        $('#currentDate').val('');
+                    }
+                }); 
+            }
+        }
+        
+        
+
+        
+    }        
+    
+  </script>   
+  {% endblock %}        
+{% endblock %}
+
